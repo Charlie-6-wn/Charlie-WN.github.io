@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>魏宁 Charlie · Racing to the Future</title>
+  <style>
+    /* ===== RESET & BASE ===== */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: #0a0a0a;
+      color: #fff;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+    a { text-decoration: none; color: inherit; }
+
+    /* ===== CANVAS BACKGROUND ===== */
+    #particle-canvas {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* ===== SPEED LINES OVERLAY ===== */
+    .speed-lines {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      z-index: 1;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .speed-line {
+      position: absolute;
+      width: 2px;
+      height: 60px;
+      background: linear-gradient(to bottom, transparent, rgba(255,255,255,0.3), transparent);
+      animation: speedLine linear infinite;
+    }
+    @keyframes speedLine {
+      0% { transform: translateY(100vh); opacity: 0; }
+      50% { opacity: 1; }
+      100% { transform: translateY(-60px); opacity: 0; }
+    }
+
+    /* ===== CHECKERED STRIP ===== */
+    .checkered-top {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 6px;
+      z-index: 100;
+      background: repeating-conic-gradient(#fff 0% 25%, #000 0% 50%) 0 0 / 12px 6px;
+    }
+    .checkered-bottom {
+      position: fixed;
+      bottom: 0; left: 0; width: 100%; height: 6px;
+      z-index: 100;
+      background: repeating-conic-gradient(#fff 0% 25%, #000 0% 50%) 0 0 / 12px 6px;
+    }
+
+    /* ===== MAIN CONTENT ===== */
+    .content {
+      position: relative;
+      z-index: 10;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 40px 24px 80px;
+    }
+
+    /* ===== TRACK GALLERY ===== */
+    .track-gallery {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 80px;
+    }
+    .track-gallery img {
+      width: 100%;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,0.06);
+      transition: all 0.5s;
+      cursor: crosshair;
+    }
+    .track-gallery img:hover {
+      transform: scale(1.02);
+      box-shadow: 0 0 40px rgba(255,50,50,0.2);
+      border-color: rgba(255,50,50,0.3);
+    }
+    @media (max-width: 640px) {
+      .track-gallery { grid-template-columns: 1fr; }
+    }
+
+    /* ===== GLOWING TEXT ===== */
+    .glow-text {
+      text-shadow: 0 0 10px rgba(255,50,50,0.8), 0 0 40px rgba(255,50,50,0.4), 0 0 80px rgba(255,50,50,0.2);
+    }
+
+    /* ===== HEADER / NAV ===== */
+    .navbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+      margin-bottom: 48px;
+    }
+    .logo {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      background: linear-gradient(135deg, #ff3333, #ff6b35, #ffd700);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .logo span { font-weight: 300; font-size: 14px; letter-spacing: 4px; -webkit-text-fill-color: #888; }
+    .nav-links { display: flex; gap: 32px; font-size: 14px; letter-spacing: 1px; }
+    .nav-links a {
+      color: #aaa;
+      transition: color 0.3s, text-shadow 0.3s;
+      position: relative;
+    }
+    .nav-links a::after {
+      content: '';
+      position: absolute; bottom: -4px; left: 0;
+      width: 0; height: 2px;
+      background: linear-gradient(90deg, #ff3333, #ffd700);
+      transition: width 0.3s;
+    }
+    .nav-links a:hover { color: #fff; text-shadow: 0 0 10px rgba(255,50,50,0.5); }
+    .nav-links a:hover::after { width: 100%; }
+
+    /* ===== HERO SECTION ===== */
+    .hero {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      margin-bottom: 80px;
+      position: relative;
+    }
+    .hero-ring {
+      position: absolute;
+      width: 420px; height: 420px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,50,50,0.15);
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      animation: ringPulse 4s ease-in-out infinite;
+    }
+    .hero-ring-2 {
+      width: 500px; height: 500px;
+      animation-delay: 1.5s;
+      border-color: rgba(255,215,0,0.08);
+    }
+    @keyframes ringPulse {
+      0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.5; }
+      50% { transform: translate(-50%, -50%) scale(1.08); opacity: 0.2; }
+    }
+
+    .hero-avatar {
+      width: 200px; height: 200px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 3px solid rgba(255,50,50,0.6);
+      box-shadow: 0 0 40px rgba(255,50,50,0.3), 0 0 80px rgba(255,50,50,0.1);
+      z-index: 2;
+      position: relative;
+    }
+    .hero h1 {
+      font-size: 52px;
+      font-weight: 800;
+      margin-top: 28px;
+      letter-spacing: 4px;
+      background: linear-gradient(135deg, #fff 0%, #ff3333 50%, #ffd700 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      z-index: 2;
+    }
+    .hero .subtitle {
+      font-size: 18px;
+      color: #888;
+      letter-spacing: 6px;
+      margin-top: 8px;
+      z-index: 2;
+    }
+    .hero .tagline {
+      font-size: 14px;
+      color: #666;
+      letter-spacing: 2px;
+      margin-top: 16px;
+      z-index: 2;
+    }
+    .hero .buzzwords {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 24px;
+      z-index: 2;
+    }
+    .buzzword {
+      font-size: 11px;
+      letter-spacing: 1px;
+      padding: 6px 14px;
+      border: 1px solid rgba(255,50,50,0.3);
+      border-radius: 20px;
+      color: #ccc;
+      transition: all 0.3s;
+      background: rgba(255,50,50,0.05);
+    }
+    .buzzword:hover {
+      border-color: #ff3333;
+      background: rgba(255,50,50,0.15);
+      box-shadow: 0 0 20px rgba(255,50,50,0.2);
+      color: #fff;
+      transform: scale(1.05);
+    }
+
+    /* ===== SECTION TITLES ===== */
+    .section-title {
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: 3px;
+      margin-bottom: 32px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .section-title .accent-bar {
+      width: 4px; height: 32px;
+      background: linear-gradient(to bottom, #ff3333, #ffd700);
+      border-radius: 2px;
+    }
+
+    /* ===== ABOUT / METRICS ===== */
+    .about-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 32px;
+      margin-bottom: 80px;
+    }
+    .about-card {
+      background: linear-gradient(145deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 16px;
+      padding: 28px;
+      backdrop-filter: blur(10px);
+      transition: all 0.4s;
+    }
+    .about-card:hover {
+      border-color: rgba(255,50,50,0.3);
+      box-shadow: 0 0 30px rgba(255,50,50,0.1);
+      transform: translateY(-4px);
+    }
+    .about-card .label {
+      font-size: 12px;
+      letter-spacing: 3px;
+      color: #666;
+      margin-bottom: 8px;
+    }
+    .about-card .value {
+      font-size: 18px;
+      font-weight: 600;
+      line-height: 1.6;
+      color: #ddd;
+    }
+    .about-card .value .highlight {
+      color: #ff6b35;
+    }
+
+    /* ===== METRICS ROW ===== */
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 80px;
+    }
+    .metric-item {
+      text-align: center;
+      padding: 24px 12px;
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: 12px;
+      background: rgba(255,255,255,0.02);
+      transition: all 0.3s;
+    }
+    .metric-item:hover {
+      background: rgba(255,50,50,0.05);
+      border-color: rgba(255,50,50,0.2);
+      transform: scale(1.05);
+    }
+    .metric-num {
+      font-size: 36px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #ff3333, #ffd700);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .metric-label {
+      font-size: 12px;
+      letter-spacing: 1px;
+      color: #888;
+      margin-top: 8px;
+    }
+
+    /* ===== PROJECTS ===== */
+    .projects { margin-bottom: 80px; }
+    .project-card {
+      background: linear-gradient(145deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 16px;
+      padding: 28px;
+      margin-bottom: 20px;
+      transition: all 0.4s;
+      position: relative;
+      overflow: hidden;
+    }
+    .project-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0;
+      width: 4px; height: 100%;
+      background: linear-gradient(to bottom, #ff3333, #ffd700);
+      opacity: 0;
+      transition: opacity 0.4s;
+    }
+    .project-card:hover::before { opacity: 1; }
+    .project-card:hover {
+      border-color: rgba(255,50,50,0.3);
+      box-shadow: 0 0 30px rgba(255,50,50,0.1);
+      transform: translateX(8px);
+    }
+    .project-name {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      margin-bottom: 8px;
+    }
+    .project-name .badge {
+      display: inline-block;
+      font-size: 10px;
+      letter-spacing: 1px;
+      padding: 2px 10px;
+      border-radius: 10px;
+      margin-left: 8px;
+      vertical-align: middle;
+    }
+    .badge-wechat { background: #07c160; color: #fff; }
+    .badge-harmony { background: #007dff; color: #fff; }
+    .badge-race { background: #ff3333; color: #fff; }
+    .project-desc {
+      color: #999;
+      font-size: 14px;
+      line-height: 1.7;
+      margin-bottom: 12px;
+    }
+    .project-tech {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .project-tech span {
+      font-size: 11px;
+      padding: 4px 12px;
+      border-radius: 6px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.08);
+      color: #aaa;
+    }
+
+    /* ===== TECH STACK / BUZZWORDS SECTION ===== */
+    .tech-buzz-section {
+      margin-bottom: 80px;
+    }
+    .buzz-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    .buzz-card {
+      padding: 20px;
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: 12px;
+      text-align: center;
+      transition: all 0.4s;
+      background: rgba(255,255,255,0.02);
+      position: relative;
+      overflow: hidden;
+    }
+    .buzz-card::after {
+      content: '';
+      position: absolute;
+      top: -50%; left: -50%;
+      width: 200%; height: 200%;
+      background: radial-gradient(circle at center, rgba(255,50,50,0.03) 0%, transparent 60%);
+      opacity: 0;
+      transition: opacity 0.4s;
+    }
+    .buzz-card:hover::after { opacity: 1; }
+    .buzz-card:hover {
+      border-color: rgba(255,215,0,0.3);
+      transform: translateY(-4px) scale(1.02);
+      box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+    }
+    .buzz-card .icon { font-size: 28px; margin-bottom: 8px; position: relative; z-index: 1; }
+    .buzz-card .term {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      position: relative; z-index: 1;
+    }
+    .buzz-card .term-en {
+      font-size: 11px;
+      color: #666;
+      margin-top: 4px;
+      font-family: 'Courier New', monospace;
+      letter-spacing: 1px;
+      position: relative; z-index: 1;
+    }
+
+    /* ===== FOOTER ===== */
+    footer {
+      text-align: center;
+      padding: 40px 0 20px;
+      border-top: 1px solid rgba(255,255,255,0.05);
+      color: #555;
+      font-size: 13px;
+      letter-spacing: 1px;
+    }
+
+    /* ===== RESPONSIVE ===== */
+    @media (max-width: 768px) {
+      .about-grid { grid-template-columns: 1fr; }
+      .metrics { grid-template-columns: repeat(2, 1fr); }
+      .buzz-grid { grid-template-columns: repeat(2, 1fr); }
+      .hero h1 { font-size: 36px; }
+      .hero-ring { width: 280px; height: 280px; }
+      .hero-ring-2 { width: 340px; height: 340px; }
+      .nav-links { display: none; }
+    }
+    @media (max-width: 480px) {
+      .buzz-grid { grid-template-columns: 1fr; }
+    }
+
+    /* ===== SCROLL ANIMATIONS ===== */
+    .reveal {
+      opacity: 0;
+      transform: translateY(40px);
+      transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Checkered strips -->
+  <div class="checkered-top"></div>
+  <div class="checkered-bottom"></div>
+
+  <!-- Particle canvas -->
+  <canvas id="particle-canvas"></canvas>
+
+  <!-- Speed lines -->
+  <div class="speed-lines" id="speedLines"></div>
+
+  <!-- ===== MAIN CONTENT ===== -->
+  <div class="content">
+
+    <!-- NAV -->
+    <nav class="navbar">
+      <div class="logo">CHARLIE<span> · RACING LAB</span></div>
+      <div class="nav-links">
+        <a href="#about">ABOUT</a>
+        <a href="#projects">PROJECTS</a>
+        <a href="#tech">TECH</a>
+        <a href="#contact">CONTACT</a>
+      </div>
+    </nav>
+
+    <!-- HERO -->
+    <section class="hero" id="about">
+      <div class="hero-ring"></div>
+      <div class="hero-ring hero-ring-2"></div>
+      <img src="suit.jpg" alt="Charlie" class="hero-avatar" id="heroAvatar">
+      <h1 class="glow-text">魏宁 · CHARLIE</h1>
+      <div class="subtitle">✦ Racing Driver · 全栈开发者 · 鸿蒙布道者 ✦</div>
+      <div class="tagline">「在赛道与代码之间，追寻极致速度」</div>
+      <div class="buzzwords">
+        <span class="buzzword"># 赛道级算力</span>
+        <span class="buzzword"># 毫秒级响应</span>
+        <span class="buzzword"># 边缘计算</span>
+        <span class="buzzword"># 全栈赛车工程</span>
+        <span class="buzzword"># 分布式架构</span>
+        <span class="buzzword"># 异构计算</span>
+      </div>
+    </section>
+
+    <!-- ABOUT / METRICS -->
+    <div class="metrics reveal">
+      <div class="metric-item">
+        <div class="metric-num">∞</div>
+        <div class="metric-label">赛道极限</div>
+      </div>
+      <div class="metric-item">
+        <div class="metric-num">7×24</div>
+        <div class="metric-label">全时在线</div>
+      </div>
+      <div class="metric-item">
+        <div class="metric-num">P0</div>
+        <div class="metric-label">零优先级·绝对专注</div>
+      </div>
+      <div class="metric-item">
+        <div class="metric-num">Harmony</div>
+        <div class="metric-label">原生鸿蒙·万物互联</div>
+      </div>
+    </div>
+
+    <div class="about-grid">
+      <div class="about-card reveal">
+        <div class="label">▎Racing Driver & 全栈开发者</div>
+        <div class="value">
+          我是 <span class="highlight">魏宁 (Charlie)</span>，<br>
+          一名把赛车基因注入代码的 Racing Driver & 开发者。<br><br>
+          从赛道到键盘，从 <span class="highlight">wn63 Racing</span> 微信小程序到鸿蒙原生应用，
+          我在每一个弯道、每一行代码中追求极致速度。
+        </div>
+      </div>
+      <div class="about-card reveal" style="grid-column:1/-1;">
+        <div class="label">▎Porsche 赛道实录</div>
+        <div class="track-gallery" style="margin-bottom:0;">
+          <img src="cockpit.jpg" alt="Porsche cockpit">
+          <img src="gt3.jpg" alt="Porsche GT3">
+        </div>
+      </div>
+      <div class="about-card reveal">
+        <div class="label">▎核心能力矩阵</div>
+        <div class="value">
+          <span class="highlight">⚡ 超线性加速</span> — 全链路性能优化<br>
+          <span class="highlight">🧠 神经网络动力学</span> — 数据驱动的赛车调校<br>
+          <span class="highlight">🌐 时空收敛引擎</span> — 跨端实时同步架构<br>
+          <span class="highlight">🔧 碳纤维代码架构</span> — 轻量、高强、零冗余<br>
+          <span class="highlight">⚙️ 矢量控制理论</span> — 精准的资源调度系统
+        </div>
+      </div>
+    </div>
+
+    <!-- PROJECTS -->
+    <section class="projects" id="projects">
+      <div class="section-title reveal"><span class="accent-bar"></span> PROJECTS · 核心项目</div>
+
+      <div class="project-card reveal">
+        <div class="project-name">wn63 Racing <span class="badge badge-wechat">微信小程序</span></div>
+        <div class="project-desc">
+          一款面向赛车爱好者的全功能服务平台。集赛道资讯、赛事直播、车友社区、性能改装数据库于一体。
+          采用微服务架构 + WebSocket 实时推送，为用户提供毫秒级的赛道数据同步体验。
+        </div>
+        <div class="project-tech">
+          <span>微信小程序 SDK</span>
+          <span>WebSocket</span>
+          <span>微服务架构</span>
+          <span>实时数据管道</span>
+          <span>边缘缓存</span>
+        </div>
+      </div>
+
+      <div class="project-card reveal">
+        <div class="project-name">HarmonyOS 赛车仪表盘 <span class="badge badge-harmony">鸿蒙原生</span></div>
+        <div class="project-desc">
+          基于 HarmonyOS 分布式能力打造的智能赛车仪表盘系统。跨设备流转实时遥测数据，
+          利用 ArkUI 高性能渲染引擎实现 120fps 的赛道级仪表动画。支持手机、手表、车机多端协同。
+        </div>
+        <div class="project-tech">
+          <span>ArkUI</span>
+          <span>HarmonyOS Distributed</span>
+          <span>DevEco Studio</span>
+          <span>实时渲染</span>
+          <span>跨端协同</span>
+        </div>
+      </div>
+
+      <div class="project-card reveal">
+        <div class="project-name">AI 赛道动力学模拟器 <span class="badge badge-race">R&D</span></div>
+        <div class="project-desc">
+          基于深度强化学习的赛车线路优化引擎。通过神经网络动力场建模，实时推演最优过弯轨迹，
+          将圈速预测误差控制在 0.3% 以内。核心推理延迟低于 5ms。
+        </div>
+        <div class="project-tech">
+          <span>深度强化学习</span>
+          <span>CNN + LSTM</span>
+          <span>实时推理引擎</span>
+          <span>物理仿真</span>
+          <span>CUDA 加速</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- TECH BUZZWORDS -->
+    <section class="tech-buzz-section" id="tech">
+      <div class="section-title reveal"><span class="accent-bar"></span> TECH STACK · 技术矩阵</div>
+      <div class="buzz-grid">
+        <div class="buzz-card reveal">
+          <div class="icon">🏎️</div>
+          <div class="term">赛道级算力架构</div>
+          <div class="term-en">Track-Level Computing Architecture</div>
+        </div>
+        <div class="buzz-card reveal">
+          <div class="icon">⚡</div>
+          <div class="term">超线性加速引擎</div>
+          <div class="term-en">Superlinear Acceleration Engine</div>
+        </div>
+        <div class="buzz-card reveal">
+          <div class="icon">🧬</div>
+          <div class="term">神经网络动力学</div>
+          <div class="term-en">Neural Network Dynamics</div>
+        </div>
+        <div class="buzz-card reveal">
+          <div class="icon">🌌</div>
+          <div class="term">时空收敛协议</div>
+          <div class="term-en">Spacetime Convergence Protocol</div>
+        </div>
+        <div class="buzz-card reveal">
+          <div class="icon">🔩</div>
+          <div class="term">碳纤维代码架构</div>
+          <div class="term-en">Carbon Fiber Code Architecture</div>
+        </div>
+        <div class="buzz-card reveal">
+          <div class="icon">🎯</div>
+          <div class="term">矢量控制理论</div>
+          <div class="term-en">Vector Control Theory</div>
+        </div>
+        <div class="buzz-card reveal">
+          <div class="icon">🔄</div>
+          <div class="term">异构计算平台</div>
+          <div class="term-en">Heterogeneous Computing Platform</div>
+        </div>
+        <div class="buzz-card reveal">
+          <div class="icon">🔮</div>
+          <div class="term">量子赛道模拟</div>
+          <div class="term-en">Quantum Track Simulation</div>
+        </div>
+        <div class="buzz-card reveal">
+          <div class="icon">🌐</div>
+          <div class="term">分布式边缘网格</div>
+          <div class="term-en">Distributed Edge Mesh</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONTACT / FOOTER -->
+    <section id="contact" class="reveal" style="margin-bottom:40px;">
+      <div class="section-title reveal"><span class="accent-bar"></span> CONNECT · 极速链接</div>
+      <div style="display:flex; flex-wrap:wrap; gap:16px; justify-content:center;">
+        <a href="#" style="padding:12px 28px; border:1px solid rgba(255,50,50,0.3); border-radius:30px; letter-spacing:2px; font-size:13px; transition:all 0.3s; display:inline-flex; align-items:center; gap:8px;"
+           onmouseover="this.style.borderColor='#ff3333';this.style.boxShadow='0 0 20px rgba(255,50,50,0.3)';"
+           onmouseout="this.style.borderColor='rgba(255,50,50,0.3)';this.style.boxShadow='none';">
+          📱 微信小程序 · wn63 Racing
+        </a>
+        <a href="#" style="padding:12px 28px; border:1px solid rgba(255,50,50,0.3); border-radius:30px; letter-spacing:2px; font-size:13px; transition:all 0.3s; display:inline-flex; align-items:center; gap:8px;"
+           onmouseover="this.style.borderColor='#007dff';this.style.boxShadow='0 0 20px rgba(0,125,255,0.3)';"
+           onmouseout="this.style.borderColor='rgba(255,50,50,0.3)';this.style.boxShadow='none';">
+          🚀 HarmonyOS · 鸿蒙生态
+        </a>
+        <a href="mailto:charlie@wn63racing.com" style="padding:12px 28px; border:1px solid rgba(255,50,50,0.3); border-radius:30px; letter-spacing:2px; font-size:13px; transition:all 0.3s; display:inline-flex; align-items:center; gap:8px;"
+           onmouseover="this.style.borderColor='#ffd700';this.style.boxShadow='0 0 20px rgba(255,215,0,0.3)';"
+           onmouseout="this.style.borderColor='rgba(255,50,50,0.3)';this.style.boxShadow='none';">
+          ✉️ charlie@wn63racing.com
+        </a>
+      </div>
+    </section>
+
+    <footer>
+      <div style="font-size:28px; letter-spacing:4px; margin-bottom:8px;">🏁 CHARLIE · RACING LAB 🏁</div>
+      <div>© 2026 魏宁 · Built with ❤️ at the intersection of Speed & Code</div>
+      <div style="margin-top:8px; font-size:11px; color:#333;">
+        Track-Level Computing · Sub-Millisecond Response · Full-Stack Engineering
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    // ===== PARTICLE SYSTEM =====
+    const canvas = document.getElementById('particle-canvas');
+    const ctx = canvas.getContext('2d');
+    let W, H;
+
+    function resize() {
+      W = canvas.width = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    const particles = [];
+    const PARTICLE_COUNT = 120;
+
+    class Particle {
+      constructor() { this.reset(); }
+      reset() {
+        this.x = Math.random() * W;
+        this.y = Math.random() * H;
+        this.size = Math.random() * 3 + 1;
+        this.speedX = (Math.random() - 0.5) * 2.5;
+        this.speedY = (Math.random() - 0.5) * 2.5;
+        this.opacity = Math.random() * 0.6 + 0.1;
+        this.hue = Math.random() * 40 + 340; // red to orange range
+        this.life = Math.random() * 200 + 100;
+        this.maxLife = this.life;
+      }
+      update() {
+        this.x += this.speedX;
+        this.y += this.speedY;
+        this.life--;
+        this.opacity = Math.min(0.8, this.opacity + 0.005);
+        if (this.x < 0 || this.x > W || this.y < 0 || this.y > H || this.life <= 0) {
+          this.reset();
+          this.life = this.maxLife;
+        }
+      }
+      draw() {
+        const ratio = this.life / this.maxLife;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fillStyle = `hsla(${this.hue}, 80%, 60%, ${this.opacity * ratio})`;
+        ctx.fill();
+        // glow
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size * 3, 0, Math.PI * 2);
+        ctx.fillStyle = `hsla(${this.hue}, 80%, 60%, ${this.opacity * ratio * 0.15})`;
+        ctx.fill();
+      }
+    }
+
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      particles.push(new Particle());
+    }
+
+    // Mouse trail particles
+    let mouseX = -1000, mouseY = -1000;
+    document.addEventListener('mousemove', (e) => { mouseX = e.clientX; mouseY = e.clientY; });
+    document.addEventListener('touchmove', (e) => {
+      const t = e.touches[0];
+      mouseX = t.clientX; mouseY = t.clientY;
+    });
+
+    function animateParticles() {
+      ctx.clearRect(0, 0, W, H);
+
+      // Draw connections between nearby particles
+      for (let i = 0; i < particles.length; i++) {
+        for (let j = i + 1; j < particles.length; j++) {
+          const dx = particles[i].x - particles[j].x;
+          const dy = particles[i].y - particles[j].y;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist < 120) {
+            ctx.beginPath();
+            ctx.moveTo(particles[i].x, particles[i].y);
+            ctx.lineTo(particles[j].x, particles[j].y);
+            ctx.strokeStyle = `rgba(255, 80, 30, ${(1 - dist / 120) * 0.15})`;
+            ctx.lineWidth = 0.5;
+            ctx.stroke();
+          }
+        }
+      }
+
+      // Mouse connection
+      if (mouseX > 0) {
+        for (const p of particles) {
+          const dx = p.x - mouseX;
+          const dy = p.y - mouseY;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist < 150) {
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(mouseX, mouseY);
+            ctx.strokeStyle = `rgba(255, 200, 50, ${(1 - dist / 150) * 0.25})`;
+            ctx.lineWidth = 1;
+            ctx.stroke();
+          }
+        }
+      }
+
+      particles.forEach(p => { p.update(); p.draw(); });
+      requestAnimationFrame(animateParticles);
+    }
+    animateParticles();
+
+    // ===== SPEED LINES =====
+    const speedContainer = document.getElementById('speedLines');
+    for (let i = 0; i < 20; i++) {
+      const line = document.createElement('div');
+      line.className = 'speed-line';
+      line.style.left = Math.random() * 100 + '%';
+      line.style.animationDuration = (Math.random() * 2 + 1) + 's';
+      line.style.animationDelay = (Math.random() * 3) + 's';
+      line.style.height = (Math.random() * 40 + 20) + 'px';
+      line.style.width = (Math.random() * 2 + 1) + 'px';
+      speedContainer.appendChild(line);
+    }
+
+    // ===== SCROLL REVEAL =====
+    function revealOnScroll() {
+      const reveals = document.querySelectorAll('.reveal');
+      const windowHeight = window.innerHeight;
+      reveals.forEach(el => {
+        const top = el.getBoundingClientRect().top;
+        if (top < windowHeight - 80) {
+          el.classList.add('visible');
+        }
+      });
+    }
+    window.addEventListener('scroll', revealOnScroll);
+    revealOnScroll();
+
+    // ===== AVATAR HOVER GLOW =====
+    const avatar = document.getElementById('heroAvatar');
+    avatar.addEventListener('mouseenter', () => {
+      avatar.style.transition = 'all 0.5s';
+      avatar.style.boxShadow = '0 0 60px rgba(255,50,50,0.6), 0 0 120px rgba(255,50,50,0.3)';
+      avatar.style.transform = 'scale(1.05)';
+    });
+    avatar.addEventListener('mouseleave', () => {
+      avatar.style.boxShadow = '0 0 40px rgba(255,50,50,0.3), 0 0 80px rgba(255,50,50,0.1)';
+      avatar.style.transform = 'scale(1)';
+    });
+
+    console.log('%c🏁 CHARLIE · RACING LAB 🏁', 'font-size:24px; font-weight:bold; color:#ff3333;');
+    console.log('%cTrack-Level Computing · Sub-Millisecond Response', 'font-size:14px; color:#ffd700;');
+  </script>
+</body>
+</html>
